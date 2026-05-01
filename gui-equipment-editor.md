@@ -89,7 +89,7 @@ The tree uses colour coding to make the structure easy to scan:
 | Red | `data_type` |
 | Green | `channel_direction` |
 | Magenta | `label` number, label dictionary header rows |
-| Cyan | `name`, pad bits header rows |
+| Cyan | `name`, `pad_bits` dictionary header rows and individual pad bit entry keys |
 
 **Expand All** and **Collapse All** buttons control the tree depth.
 
@@ -155,6 +155,21 @@ The editor tree has the same three-column layout as the content viewer (Paramete
 | String values | **Text input** | Free text |
 | Float values | **Decimal spin box** | With appropriate decimal precision |
 
+#### Pad Bits
+
+Each label entry contains a `pad_bits` dictionary. Each entry in this dictionary defines a **named bit-level accessor** that maps a Python attribute name to one or more bits inside the 32-bit ARINC word. This allows individual bits or bit ranges — such as discrete flags, status bits, or mode codes — to be read and written by name in application logic.
+
+When you expand a label in the editor tree and click the **+** on the `pad_bits` row, a new entry is created with two editable fields:
+
+| Field | Edit Control | Description |
+|---|---|---|
+| `bits` | **Text input** | The ARINC 429 bit position(s) to expose. Use a plain number for a single bit (e.g. `"13"`) or `"HIGH:LOW"` for a multi-bit range (e.g. `"28:26"`). Valid range is **8–30** (covering SDI through SSM; LABEL and parity bits are excluded). A single-bit entry returns/accepts a `bool`; a range entry returns/accepts an `int`. |
+| `description` | **Text input** | A short description of what the bit represents. |
+
+For **DISCRETE** labels, `pad_bits` is the primary data mechanism — every meaningful bit must be named here because there is no separate numeric data field. For **BNR** and **BCD** labels, `pad_bits` can still be used to expose any bits not consumed by the data field (e.g. spare SSM bits or mode flags packed alongside numeric data).
+
+> For full bit addressing rules, valid bit ranges, and examples see [Equipment File Format — Section 10.3: pad_bits](arinc-equipment-file-format#103-pad_bits).
+
 ---
 
 ### 3.3 Colour Coding in the Editor
@@ -164,7 +179,7 @@ The editor uses the same colour scheme as the viewer, with additional colours fo
 | Colour | Used for |
 |---|---|
 | Magenta | `label` number, label header rows |
-| Cyan | `name`, pad bits header rows |
+| Cyan | `name`, `pad_bits` dictionary header rows and individual pad bit entry keys |
 | Yellow | `data_bits`, `bcd_digits` |
 | Red | `data_type` |
 | Green | `channel_direction` |
@@ -194,6 +209,7 @@ An equipment file is a JSON document that describes all the ARINC 429 labels use
 | **data_is_signed** | Whether the value can be negative |
 | **sdi** | Whether SDI bits are used for source identification |
 | **channel_direction** | Whether this label is transmitted (TX) or received (RX) |
+| **pad_bits** | Named bit-level accessors into the 32-bit ARINC word; the primary data mechanism for DISCRETE labels. Each entry maps a Python attribute name to a single bit or bit range (e.g. `"13"` for a single boolean, `"28:26"` for a 3-bit integer). See [Equipment File Format — Section 10.3](arinc-equipment-file-format#103-pad_bits) |
 | **doc** | A description of the parameter and its engineering unit |
 
 Equipment files are linked to ARINC 429 channels inside the [ARINC 429 Configurator](gui-configurator-arinc429) to allow the application to decode and encode real label data.

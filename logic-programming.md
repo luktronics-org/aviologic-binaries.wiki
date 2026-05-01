@@ -1,6 +1,6 @@
 # Logic Block Programming — Overview & Concepts
 
-A **Logic Block** is a Python script that runs inside AES Aviologic to bridge avionics hardware with flight simulators. It reads interface variables (ARINC 429 labels, synchro angles, discrete inputs) and writes simulator datarefs, or vice versa — completely in plain Python, with no real-time or threading boilerplate required.
+A **Logic Block** is a Python script that runs inside Aviologic to bridge avionics hardware with flight simulators. It reads interface variables (ARINC 429 labels, synchro angles, discrete inputs) and writes simulator datarefs, or vice versa — completely in plain Python, with no real-time or threading boilerplate required.
 
 Each logic file runs in its own isolated context, concurrently with all other logic blocks, managed by the application's async event loop. You write the mapping logic; the framework handles scheduling, error isolation, and hot reload.
 

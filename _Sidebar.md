@@ -1,4 +1,4 @@
-## AES Aviologic Wiki
+## Aviologic Wiki
 
 **[Home](Home)**
 

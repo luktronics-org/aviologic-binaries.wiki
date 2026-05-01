@@ -1,6 +1,6 @@
-# AES Aviologic — User Interface Guide
+# Aviologic — Documentation
 
-**AES Aviologic** is a professional aviation simulation software for configuring, monitoring, and driving ARINC 429 bus equipment, synchro devices, and multiple flight simulator integrations. It runs on Windows and provides a graphical interface for real-time control without requiring any programming knowledge for day-to-day use.
+**Aviologic** is a professional aviation simulation software for configuring, monitoring, and driving ARINC 429 bus equipment, synchro devices, and multiple flight simulator integrations. It runs on multiple operating systems and provides a graphical interface for real-time control without requiring any programming knowledge for day-to-day use.
 
 ![Main Application Window](images/main-window-overview.png)
 

@@ -1,6 +1,6 @@
 # Main Window Overview
 
-This page describes the overall layout of the AES Aviologic application window and the elements that are always visible regardless of which tab is active.
+This page describes the overall layout of the Aviologic application window and the elements that are always visible regardless of which tab is active.
 
 ![Main Application Window](images/main-window-overview.png)
 
