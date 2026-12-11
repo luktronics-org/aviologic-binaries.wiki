@@ -11,14 +11,14 @@
 
 1. [Public Imports](#1-public-imports)
 2. [Enums](#2-enums)
-   - 2.1 [ArincLabelBase.Type](#21-ariNCLabelBasetype)
+   - 2.1 [ArincLabelBase.Type](#21-arinclabelbasetype)
    - 2.2 [ArincLabelBase.ChnlDir](#22-arinclabelbasechnldir)
    - 2.3 [ArincLabelBNR.SSM](#23-arinclabelbnrssm)
    - 2.4 [ArincLabelBCD.SSMFunc](#24-arinclabelbcdssmfunc)
    - 2.5 [ArincLabelBCD.SSM](#25-arinclabelbcdssm)
    - 2.6 [ArincLabelBCD.SSMSign](#26-arinclabelbcdssmsign)
    - 2.7 [ArincLabelDISCRETE.SSM](#27-arinclabeldiscretessm)
-   - 2.8 [ArincChannelEnum](#28-arincchanneLenum)
+   - 2.8 [ArincChannelEnum](#28-arincchannelenum)
 3. [Label Types](#3-label-types)
    - 3.1 [ArincLabelBNR](#31-arinclabelbnr)
    - 3.2 [ArincLabelBCD](#32-arinclabelbcd)
@@ -75,7 +75,7 @@ ArincLabelBase.get_types_list()   # → ["BNR", "BCD", "DISCRETE"]
 
 ### 2.2 ArincLabelBase.ChnlDir
 
-Channel direction. Used when building equipment channel configurations.
+Channel direction. Not used by equipment files any more: the card's port gives the direction.
 
 | Member | Value | Description |
 |---|---|---|
@@ -894,4 +894,4 @@ full_word = word_without_parity | (int(parity_bit) << 31)
 - [Equipment File Format](arinc-equipment-file-format) — JSON configuration reference for equipment files (`ArincEquip`, `ArincEquipFile`)
 - [What is ARINC 429?](arinc-intro) — Physical layer, word structure, and data type encoding rules
 - [Standard Labels Reference](arinc-standard-labels) — Standard label code assignments and parameter specifications
-- [Logic Blocks](gui-status-logic-blocks) — The Logic Blocks UI where logic files are loaded and executed
+- [Logic file reference](logic-reference) — labels as logic files use them (`self.vars.<unit>.<label>`)

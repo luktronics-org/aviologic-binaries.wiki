@@ -85,6 +85,7 @@ An equipment file is a UTF-8 encoded JSON object with four top-level fields and 
     "name": "equipment_variable_name",
     "description": "Human-readable description of this equipment",
     "note": "Optional free-text note",
+    "speed": "S100_KHZ",
     "labels": {
         "label_key_1": { ... },
         "label_key_2": { ... }
@@ -92,7 +93,7 @@ An equipment file is a UTF-8 encoded JSON object with four top-level fields and 
 }
 ```
 
-The `labels` dictionary must contain at least one label. All other top-level fields except `note` are required.
+The `labels` dictionary must contain at least one label. All other top-level fields except `note` and `speed` are required.
 
 ---
 
@@ -136,6 +137,16 @@ An informal free-text field for additional information (e.g. which unit it repre
 
 ```json
 "note": "CENTER"
+```
+
+---
+
+### `speed` *(string, optional)*
+
+The bus speed of the unit: `S12_KHZ` (12.5 kHz, low speed), `S50_KHZ` or `S100_KHZ` (100 kHz, high speed). A card's port can take its speed from the units on it (**Take the speed from the equipment**, see [ARINC 429 card](arinc-card#wire-units-to-a-port)), unless you set the port's speed. Leave it out when the unit can run at either speed: the port then keeps its own.
+
+```json
+"speed": "S100_KHZ"
 ```
 
 ---
@@ -194,18 +205,13 @@ Selects the bit-encoding format for this label's data field. Must be one of:
 
 ---
 
-### `channel_direction` *(string, required)*
+### `channel_direction` *(string, optional, obsolete)*
 
-Specifies whether this equipment **transmits** or **receives** this label.
+An equipment file has no direction: the card's port it is wired to gives it. On a **TX** port the card sends the file's labels; on an **RX** port it receives them. The same file can so be used both ways, for example to simulate an air data computer or to listen to a real one.
 
-| Value | Description |
-|-------|-------------|
-| `"TX"` | The equipment is the **source** (transmitter) of this label. The software will populate and output this data. |
-| `"RX"` | The equipment **receives** this label from the bus. The software reads and processes this data. |
+Older files carry `"channel_direction": "TX"` or `"RX"` on each label. They still load, and the Equipment Editor keeps the value as it is, but nothing uses it. New labels are written without it. When given, it must be `"TX"` or `"RX"`.
 
-```json
-"channel_direction": "TX"
-```
+Since ARINC 429 is one-way, a file describes the labels of **one bus**. A unit that sends and receives uses one file per bus.
 
 ---
 
@@ -398,7 +404,6 @@ Engineering-unit limits applied when the label's `value` property is written. Se
 "roll": {
     "label": "325",
     "data_type": "BNR",
-    "channel_direction": "TX",
     "description": "Roll Angle",
     "sdi": 0,
     "sdi_is_data": false,
@@ -529,7 +534,6 @@ Engineering-unit limits. See [Section 10.2](#102-value_clamping).
 "lat_bcd": {
     "label": "10",
     "data_type": "BCD",
-    "channel_direction": "TX",
     "description": "Latitude",
     "sdi": 0,
     "sdi_is_data": true,
@@ -571,7 +575,6 @@ In addition to all [common fields](#6-common-label-fields), DISCRETE labels have
 "irs_disc": {
     "label": "270",
     "data_type": "DISCRETE",
-    "channel_direction": "TX",
     "description": "IRS Discrete Word 1",
     "sdi": 0,
     "sdi_is_data": false,
@@ -740,7 +743,6 @@ Label 270₈ carries 19 independent boolean flags reporting IRS alignment progre
         "lat": {
             "label": "310",
             "data_type": "BNR",
-            "channel_direction": "TX",
             "description": "Latitude",
             "sdi": 0,
             "sdi_is_data": true,
@@ -764,7 +766,6 @@ Label 270₈ carries 19 independent boolean flags reporting IRS alignment progre
         "lat_bcd": {
             "label": "10",
             "data_type": "BCD",
-            "channel_direction": "TX",
             "description": "Latitude",
             "sdi": 0,
             "sdi_is_data": true,
@@ -788,7 +789,6 @@ Label 270₈ carries 19 independent boolean flags reporting IRS alignment progre
         "irs_disc": {
             "label": "270",
             "data_type": "DISCRETE",
-            "channel_direction": "TX",
             "description": "IRS Discrete Word 1",
             "sdi": 0,
             "sdi_is_data": false,
@@ -846,7 +846,7 @@ Label 270₈ carries 19 independent boolean flags reporting IRS alignment progre
 |-------|------|:---:|---|
 | `label` | string | yes | Octal `"0"`–`"377"` |
 | `data_type` | string | yes | `"BNR"`, `"BCD"`, `"DISCRETE"` |
-| `channel_direction` | string | yes | `"TX"`, `"RX"` |
+| `channel_direction` | string | no (obsolete) | `"TX"`, `"RX"`; the port gives the direction |
 | `description` | string | yes | Any string |
 | `sdi` | integer | yes | `0`, `1`, `2`, `3` |
 | `sdi_is_data` | boolean | yes | `true`, `false` |
@@ -894,4 +894,4 @@ Label 270₈ carries 19 independent boolean flags reporting IRS alignment progre
 - [What is ARINC 429?](arinc-intro) — Physical layer, word structure, and data type encoding rules
 - [Standard Labels Reference](arinc-standard-labels) — Full label code table for all standard ARINC 429 parameters
 - [Logic API Reference](arinc-logic-api) — Python API for reading and writing label values in logic files
-- [ARINC Equipment Editor](gui-equipment-editor) — GUI for creating and editing equipment files in Aviologic
+- [Equipment Editor](equipment-editor) — creating and editing equipment files in Aviologic

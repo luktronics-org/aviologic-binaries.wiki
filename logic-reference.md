@@ -1,179 +1,123 @@
-# Logic Block Programming — API Quick Reference
+# Logic file reference
 
-This page is a concise reference for the framework-level features available in every logic file: recognised instance attributes, Python import paths, debug output behaviour, and error handling.
+Everything a logic file can use, on one page. For a first file see
+[Your first logic file](logic-first-file); for complete examples, the
+[cookbook](logic-cookbook).
 
-> For data access (`self.vars`, `self.datarefs`, `self.devices`, `self.sim`), see [Reading & Writing Data](logic-data-access).
-> For worked examples, see [Examples & Patterns](logic-examples).
-
----
-
-## Table of Contents
-
-1. [Recognised Instance Attributes](#1-recognised-instance-attributes)
-2. [Python Imports](#2-python-imports)
-3. [Print and Debug Output](#3-print-and-debug-output)
-4. [Error Handling](#4-error-handling)
-5. [Related Pages](#related-pages)
-
----
-
-## 1. Recognised Instance Attributes
-
-The following attributes are read by the framework **after** `__init__` returns. Declare them as instance variables (`self.X = ...`) inside `__init__` to activate the behaviour.
-
-### `self.version`
+## The file
 
 ```python
-self.version = "v1.0.0"   # type: str
+class Logic:
+    version = "v1.0.0"      # optional: shown on the file's card
+    loop_period_ms = 20     # optional: the pause after each update (default 16)
+
+    def __init__(self):     # once, when the file is loaded
+        ...
+
+    async def setup(self):  # optional: once, before the first update
+        ...
+
+    async def update(self): # required: again and again
+        ...
+
+    def close(self):        # optional: when the file is stopped or reloaded
+        ...
 ```
 
-A string that the framework reads and displays in the **Version** column of the [Logic Blocks](gui-status-logic-blocks) panel. It has no effect on execution. Use it to identify the active version of a script at a glance without opening the file.
+- The class must be called `Logic`; `update` must be `async def`.
+- Each file runs on its own, on its own thread: a slow file does not slow the others.
+- `self.vars`, `self.sim`, `self.ports` and `self.datarefs` can be used in `__init__` already.
+- `print(...)` shows in the file's **Output** when **Debug prints** is on.
+- Any Python module can be imported (`math`, `time`…). The ARINC helpers: `from resources.libs.arinc_lib.arinc_lib import ArincLabel`.
+- An error stops the file (**ERROR**), marked on its line. Fix it and **Save + Reload**.
 
-Any string format is accepted. Common convention: `"v1.0.0"`, `"v2.3-beta"`.
+## `self.vars`: your boards
 
-### `self.loop_period_ms`
+Each name is what you called it on the board: a unit on an ARINC port, or a
+synchro function.
 
-```python
-self.loop_period_ms = 50.0   # type: float, unit: milliseconds
-```
+### ARINC unit and label
 
-Overrides the default post-update sleep inserted by the framework after each `update()` call. The default is **16 ms** (≈ 60 Hz).
-
-This controls the *framework* sleep — the sleep that happens after `update()` returns. If `update()` also contains an internal `await asyncio.sleep()`, the total cycle time is the sum of both:
-
-```
-total_cycle ≈ update_execution_time + internal_sleep + loop_period_ms
-```
-
-To rely entirely on the sleep inside `update()` for rate control, set `loop_period_ms = 0`:
-
-```python
-def __init__(self):
-    self.loop_period_ms = 0.0   # disable framework sleep; update() controls its own rate
-```
-
-The most common pattern in practice is to place `await asyncio.sleep(seconds)` at the end of `update()` and leave `loop_period_ms` at its default value.
-
----
-
-## 2. Python Imports
-
-### Standard library
-
-All Python standard library modules are available:
-
-```python
-import asyncio
-import math
-import time
-import collections
-```
-
-`asyncio` is needed for `await asyncio.sleep()` inside `update()`.
-
-### Third-party packages
-
-Third-party packages installed in the application's Python environment are available. For example, `scipy` is bundled and can be used for interpolation:
-
-```python
-from scipy.interpolate import interp1d
-```
-
-### ARINC 429 library
-
-The application's ARINC 429 library is available at the following import path:
-
-```python
-from resources.libs.arinc_lib.arinc_lib import ArincLabel
-```
-
-`ArincLabel` provides packing and parsing utilities for raw 32-bit ARINC 429 words. It is used when sending words on Manual TX channels or reading from the raw receive queue.
-
-See [Logic API Reference](arinc-logic-api) for the full `ArincLabel` API.
-
----
-
-## 3. Print and Debug Output
-
-The framework **intercepts** the built-in `print()` function inside logic files. Its behaviour depends on whether debug mode is active for that file:
-
-| Debug mode | `print()` behaviour |
+| | |
 |---|---|
-| **Enabled** | Output appears in the **Messages** area of the [Logic Blocks](gui-status-logic-blocks) panel and in the application's stdout. |
-| **Disabled** | `print()` is a no-op — output is silently discarded. |
+| `self.vars.adc.enable = False` | The whole unit stops sending (or receiving). `True` again to resume. |
+| `self.vars.adc.cas.value` | The label's value, in engineering units (kt, ft, degrees…). Set it to send. |
+| `self.vars.adc.cas.ssm` | Its SSM, 0 to 3. BNR: `3` Normal Operation, `0` Failure Warning, `1` No Computed Data, `2` Functional Test. |
+| `self.vars.adc.cas.sdi` | Its SDI, 0 to 3. |
+| `self.vars.adc.cas.enable` | This label only: `False` stops it. |
+| `self.vars.adc.cas.is_timeout` | Received labels: `True` when it stopped coming. |
+| `self.vars.adc.adc_disc1.<pad bit>` | A pad bit (named in the [Equipment Editor](equipment-editor#pad-bits)): read or set by its name. |
+| `self.vars.adc.cas.packet` | The whole 32-bit word. |
 
-Debug mode is toggled per file using `Ctrl+D` or the right-click context menu in the Logic Blocks panel.
+Values outside the label's range are clamped to it, and rounded to its resolution.
 
-### Recommended print usage
+### Synchro function
 
-```python
-async def update(self):
-    try:
-        result = self.vars.navcp_cpt.vor_freq.value
-    except Exception as e:
-        print("Error reading VOR frequency:", e)
+| | |
+|---|---|
+| `self.vars.compass.value` | Output: the angle in **radians** (synchro, resolver), volts (analog), −1…1 (RVDT), 0…60 (tachometer). Clamped to its range. |
+| `self.vars.compass.enable` | Output on (`True`) or off (`False`). |
+| `self.vars.hdg_knob.value` | Input: what it reads (radians, volts…). Read only. |
+| `self.vars.hdg_knob.multiturn_pos` | Resolver or synchro input: the angle counting whole turns, in radians. |
+| `self.vars.hdg_knob.velocity` | Resolver or synchro input: how fast it turns, in radians per second. |
+| `self.vars.hdg_knob.is_valid` | Input: `False` when the reading cannot be trusted (no excitation, overflow). |
 
-    # Throttled diagnostic print — avoids flooding the Messages area
-    self.cycle += 1
-    if self.cycle % 20 == 0:
-        print("VOR:", result)
+`is_enable` is the old name of `enable`: it still works, with a warning in the logs.
 
-    await asyncio.sleep(0.05)
-```
+## `self.sim`: your simulators
 
-> Because `print()` is a no-op in normal mode, you can leave diagnostic `print()` calls in production logic files without any performance impact. They activate only when you explicitly enable debug mode for that file.
-
----
-
-## 4. Error Handling
-
-### Framework isolation
-
-If an unhandled exception propagates out of `update()`, the framework catches it, moves the logic file to **Error** state, cancels the loop task, and displays the full traceback in the Messages area. The file stays in Error state until manually reloaded.
-
-Other logic files continue running unaffected.
-
-### Best practices
-
-**Wrap external data access in try/except.** Simulator connections and hardware links may drop at any time. Accessing a variable from an offline source will not raise an exception in most cases, but values may be stale or zero:
+`self.sim.xplane`, `self.sim.msfs`, `self.sim.prosim`, `self.sim.psx`, or the
+name you gave a simulator on [Simulators](simulators).
 
 ```python
-async def update(self):
-    try:
-        self.vars.rudder.value = self.ps.G_RUDDER.value * 0.063
-    except Exception as e:
-        print("Error in update:", e)
-    await asyncio.sleep(0.1)
+self.heading = self.sim.xplane.dataref("sim/cockpit2/gauges/indicators/heading_AHARS_deg_mag_pilot", hz=20)
+self.alt = self.sim.msfs.dataref("INDICATED ALTITUDE", unit="feet", default=0.0)
+self.gear = self.sim.xplane.command("sim/flight_controls/landing_gear_toggle")
 ```
 
-**Use `self.sim["name"].is_online` before writing to simulators.** For PSX in particular, this prevents accumulating stale state in Q-variables when the simulator is offline — see [Reading & Writing Data § 4](logic-data-access#4-simulator-connection-status--selfsim).
+| | |
+|---|---|
+| `dataref(path, hz=10, unit=None, default=None, write=False)` | Ask for a value, `hz` times per second. Do it in `__init__`. |
+| `.value` | The last value; `None` (or `default`) until the simulator sent one. Set it to send a value now. |
+| `.is_valid` | The simulator sent this value. |
+| `.age` | Seconds since it last changed. |
+| `.on_change(callback)` | Call `callback(value)` each time it changes, instead of reading it in `update`. |
+| `self.sim.xplane.ready` | Online, and every value this file reads has come. Check it first in `update`. |
+| `self.sim.xplane.waiting` | The values that have not come yet. |
+| `self.sim.xplane.is_online` | The simulator is connected. |
+| `command(name).once()` | Press a command; `.begin()` / `.end()` to hold it. |
+| `command(name).send(value)` | MSFS: an event with its value (`HEADING_BUG_SET`, 270). |
+| `self.sim.psx.q("Qs117")` | PSX: a Q variable. |
 
-**Do not catch `asyncio.CancelledError`.** The framework cancels the loop task when the file is stopped or reloaded. If your `update()` catches `CancelledError` (or a bare `except Exception` that includes it in Python ≤ 3.7), the cancel will be suppressed and the file will hang:
+MSFS names are the SDK's SimVars with their unit (`"PLANE ALTITUDE, feet"`).
+Use the [Explorer](simulators#see-what-the-simulator-sends) to find X-Plane's.
 
-```python
-# WRONG — traps CancelledError in Python <= 3.7
-try:
-    await asyncio.sleep(0.1)
-except Exception:
-    pass
+## `self.ports`: raw ARINC ports
 
-# CORRECT — only catch what you expect
-try:
-    await asyncio.sleep(0.1)
-except asyncio.CancelledError:
-    raise   # always re-raise
-except Exception as e:
-    print("Unexpected error:", e)
-```
+A port set up as a raw port on the [card](arinc-card#a-raw-port-for-logic-files), by its name.
 
-In Python 3.8+ `CancelledError` is a subclass of `BaseException` rather than `Exception`, so a plain `except Exception` will not catch it. For code that must be compatible with both, always re-raise `CancelledError` explicitly.
+| | |
+|---|---|
+| `self.ports.fms_out.send(word)` | Send one 32-bit word. |
+| `self.ports.fms_out.send_many([w1, w2])` | Send several. |
+| `rx = self.ports.efis_raw.reader()` | A reader of the words received (keep it; `None` until the card has set the port up). |
+| `word, timestamp_ms = rx.popleft()` | The next word; `IndexError` when there is none. |
+| `ArincLabel.Base.pack_oct(270, ssm, sdi, data)` | Build a word (label in octal as written, parity added). |
+| `ArincLabel.Base.unpack_oct(word)` | `(parity, ssm, data, sdi, label)`. |
 
----
+## `self.datarefs`: simulator files (older way)
 
-## Related Pages
+`self.datarefs.<simulator file>.<name>.value`: the values named in a simulator
+file's `"datarefs"` section ([Simulator files](sim-config-files)). Read
+`.value`, or set it to send. New files should use `self.sim`.
 
-- [Overview & Concepts](logic-programming) — File structure and lifecycle methods
-- [Reading & Writing Data](logic-data-access) — `self.vars`, `self.datarefs`, `self.devices`, `self.sim`
-- [Examples & Patterns](logic-examples) — Complete worked examples
-- [Logic API Reference](arinc-logic-api) — ARINC 429 label utilities (`ArincLabel`)
-- [Logic Blocks Panel](gui-status-logic-blocks) — UI: start, stop, reload, debug mode toggle
+## What is refused
+
+To protect the values every logic file shares, these raise an error with the
+right way in its message:
+
+- `self.vars.adc.cas = 250.0`: set `self.vars.adc.cas.value`.
+- `self.vars.<name> = …` or `del self.vars.<name>`: keep your own values on the logic file (`self.my_value = …`).
+- A name a unit or simulator does not have (`self.vars.adc.cass = 1`): the message lists the names there are.
+- `self.datarefs.<file>.<name> = …`: set `.value`.
+- `self.sim.xplane.something = …`: ask with `dataref(...)`, send with `.value`.

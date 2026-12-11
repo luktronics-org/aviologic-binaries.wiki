@@ -13,6 +13,7 @@ This page covers the most common networking issues that prevent Aviologic from d
    - 1.4 [Board connected directly to the PC](#14-board-connected-directly-to-the-pc)
 2. [Connection is slow or intermittent](#2-connection-is-slow-or-intermittent)
    - 2.1 [Communication is routed through Wi-Fi](#21-communication-is-routed-through-wi-fi)
+3. [The network went away](#3-the-network-went-away)
 
 ---
 
@@ -123,3 +124,12 @@ In this setup the PC ↔ Board path is: PC → Wi-Fi → Router → Ethernet →
 Connecting the PC to the router (or switch) with an Ethernet cable removes the Wi-Fi hop entirely and provides the lowest and most consistent latency.
 
 > **Tip:** If running a cable to the PC is not practical, consider a Powerline Ethernet adapter or a dedicated wired access point close to the PC as intermediate options. The goal is to ensure the PC-to-board path does not pass through a Wi-Fi link.
+
+---
+
+## 3. The network went away
+
+When the cable is unplugged, Wi-Fi turns off or the PC's address changes,
+Aviologic says so once in the Logs, as a warning, and waits. When the network
+is back it searches for the boards again and reconnects them: there is nothing
+to restart.
